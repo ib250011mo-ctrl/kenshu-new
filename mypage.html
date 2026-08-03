@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マイページ | ケンシュウリンク</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-active-nav="mypage.html">
+
+<div id="site-header"></div>
+
+<main class="mypage" id="mypageMain">
+  <!-- JSで動的に描画 -->
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/auth.js"></script>
+<script src="assets/requests-store.js"></script>
+<script src="assets/layout.js"></script>
+<script>
+  const DEMO_INSTRUCTOR_ID = "ins-001"; // デモ：講師ロールは「田中 陽子」として扱う
+
+  const STATUS_LABEL = {
+    pending: "対応待ち", accepted: "承諾済み", quoted: "見積り提示中",
+    rejected: "却下", completed: "完了",
+  };
+  const FORMAT_LABEL = { online: "オンライン", offline: "対面", both: "オンライン・対面" };
+
+  let currentTab = "all";
+
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}`;
+  }
+
+  function main() {
+    const user = getCurrentUser();
+    const root = document.getElementById("mypageMain");
+
+    if (!user) {
+      root.innerHTML = `
+        <div class="empty-state" style="padding-top:80px;">
+          <span class="hanko hanko--logo" style="margin:0 auto 16px;">研</span>
+          <p class="empty-state__title">マイページを見るにはログインが必要です</p>
+          <p class="empty-state__desc" style="margin-bottom:20px;">画面右下のデモ切替、またはログインページからお試しください。</p>
+          <a href="login.html" class="btn btn--primary">ログイン</a>
+        </div>
+      `;
+      return;
+    }
+
+    if (user.role === "instructor") {
+      renderInstructorView(root, user);
+    } else {
+      renderRequesterView(root, user);
+    }
+  }
+
+  /* ==========================================================================
+     講師側マイページ
+     ========================================================================== */
+  function renderInstructorView(root, user) {
+    const all = getAllRequests().filter(r => r.targetInstructorId === DEMO_INSTRUCTOR_ID);
+    const tabs = [
+      ["all", "すべて"], ["pending", "対応待ち"], ["quoted", "見積り提示中"],
+      ["accepted", "承諾済み"], ["completed", "完了"], ["rejected", "却下"],
+    ];
+
+    root.innerHTML = `
+      <div class="mypage__head">
+        <h1 class="mypage__title">マイページ（講師）</h1>
+        <p class="mypage__role">${user.name} としてログイン中 — 受け取った依頼</p>
+      </div>
+      <div class="status-tabs" id="statusTabs">
+        ${tabs.map(([key, label]) => {
+          const count = key === "all" ? all.length : all.filter(r => r.status === key).length;
+          return `<button type="button" class="status-tab ${key === currentTab ? "is-active" : ""}" data-tab="${key}">
+            ${label}<span class="status-tab__count">(${count})</span>
+          </button>`;
+        }).join("")}
+      </div>
+      <div id="requestList"></div>
+    `;
+
+    document.querySelectorAll("#statusTabs .status-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentTab = btn.dataset.tab;
+        renderInstructorView(root, user);
+      });
+    });
+
+    renderInstructorList(all);
+  }
+
+  function renderInstructorList(all) {
+    const listEl = document.getElementById("requestList");
+    const filtered = currentTab === "all" ? all : all.filter(r => r.status === currentTab);
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="empty-state"><p class="empty-state__title">該当する依頼はありません</p></div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(r => `
+      <div class="request-card" data-id="${r.id}">
+        <div class="request-card__top">
+          <div>
+            <div class="request-card__title">${r.title}</div>
+            <div class="request-card__meta">
+              <span>${r.requesterName}（${r.requesterType === "business" ? "企業" : "個人"}）</span>
+              <span>${fmtDate(r.createdAt)}</span>
+            </div>
+          </div>
+          <span class="status-badge status-badge--${r.status}">${STATUS_LABEL[r.status]}</span>
+        </div>
+
+        <p class="request-card__desc">${r.description}</p>
+        <div class="request-card__tags">
+          <span class="instructor-card__tag">${r.expertiseField}</span>
+          <span class="instructor-card__tag">${FORMAT_LABEL[r.preferredFormat] || r.preferredFormat}</span>
+          ${r.budget ? `<span class="instructor-card__tag">予算 ¥${r.budget.toLocaleString()}</span>` : ""}
+          ${r.preferredSchedule ? `<span class="instructor-card__tag">${r.preferredSchedule}</span>` : ""}
+        </div>
+
+        ${r.response ? `
+          <div class="request-card__response">
+            <strong>あなたの対応：${r.response.action === "accept" ? "承諾" : r.response.action === "quote" ? `見積り ¥${r.response.quotePrice?.toLocaleString() || ""}` : "却下"}</strong>
+            ${r.response.message || "（メッセージなし）"}
+          </div>
+        ` : ""}
+
+        ${(r.status === "accepted") ? `
+          <div class="contact-box">
+            <strong>連絡先が開示されました</strong>
+            ${r.requesterContact}
+          </div>
+        ` : ""}
+
+        ${r.status === "pending" ? `
+          <div class="request-card__actions">
+            <button type="button" class="btn btn--primary btn--sm" data-action="accept">承諾する</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-action="quote-toggle">見積りを送る</button>
+            <button type="button" class="btn btn--danger btn--sm" data-action="reject">却下する</button>
+          </div>
+          <div class="inline-quote-form" data-quote-form>
+            <div class="form-field">
+              <label>見積り金額（時間あたり）</label>
+              <input type="number" min="0" step="1000" placeholder="例：14000" data-quote-price>
+            </div>
+            <div class="form-field">
+              <label>メッセージ</label>
+              <textarea rows="2" placeholder="見積りの補足があればご記入ください" data-quote-message></textarea>
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" data-action="quote-submit">この内容で見積りを送る</button>
+          </div>
+        ` : ""}
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll(".request-card").forEach(card => {
+      const id = card.dataset.id;
+
+      card.querySelector('[data-action="accept"]')?.addEventListener("click", () => {
+        respondToRequest(id, { action: "accept" });
+        showToast("依頼を承諾しました。連絡先が依頼者に開示されます。");
+        refreshInstructor();
+      });
+
+      card.querySelector('[data-action="reject"]')?.addEventListener("click", () => {
+        respondToRequest(id, { action: "reject" });
+        showToast("依頼を却下しました。");
+        refreshInstructor();
+      });
+
+      card.querySelector('[data-action="quote-toggle"]')?.addEventListener("click", () => {
+        card.querySelector("[data-quote-form]").classList.toggle("is-open");
+      });
+
+      card.querySelector('[data-action="quote-submit"]')?.addEventListener("click", () => {
+        const price = Number(card.querySelector("[data-quote-price]").value) || null;
+        const message = card.querySelector("[data-quote-message]").value.trim();
+        respondToRequest(id, { action: "quote", quotePrice: price, message });
+        showToast("見積りを送信しました。");
+        refreshInstructor();
+      });
+    });
+  }
+
+  function refreshInstructor() { main(); }
+
+  /* ==========================================================================
+     依頼者側（企業／個人）マイページ
+     ========================================================================== */
+  function renderRequesterView(root, user) {
+    const all = getAllRequests().filter(r => r.requesterName === user.name);
+    const tabs = [
+      ["all", "すべて"], ["pending", "対応待ち"], ["quoted", "見積り提示中"],
+      ["accepted", "承諾済み"], ["completed", "完了"], ["rejected", "却下"],
+    ];
+
+    root.innerHTML = `
+      <div class="mypage__head">
+        <h1 class="mypage__title">マイページ（${user.role === "business" ? "企業" : "個人"}）</h1>
+        <p class="mypage__role">${user.name} としてログイン中 — 送った依頼</p>
+      </div>
+      <div class="status-tabs" id="statusTabs">
+        ${tabs.map(([key, label]) => {
+          const count = key === "all" ? all.length : all.filter(r => r.status === key).length;
+          return `<button type="button" class="status-tab ${key === currentTab ? "is-active" : ""}" data-tab="${key}">
+            ${label}<span class="status-tab__count">(${count})</span>
+          </button>`;
+        }).join("")}
+      </div>
+      <div id="requestList"></div>
+    `;
+
+    document.querySelectorAll("#statusTabs .status-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentTab = btn.dataset.tab;
+        renderRequesterView(root, user);
+      });
+    });
+
+    renderRequesterList(all);
+  }
+
+  function renderRequesterList(all) {
+    const listEl = document.getElementById("requestList");
+    const filtered = currentTab === "all" ? all : all.filter(r => r.status === currentTab);
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `
+        <div class="empty-state">
+          <p class="empty-state__title">該当する依頼はありません</p>
+          <p class="empty-state__desc">「講師を探す」から気になる講師に依頼を送ってみましょう。</p>
+        </div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(r => `
+      <div class="request-card" data-id="${r.id}">
+        <div class="request-card__top">
+          <div>
+            <div class="request-card__title">${r.title}</div>
+            <div class="request-card__meta">
+              <span>依頼先：${r.targetInstructorName} 先生</span>
+              <span>${fmtDate(r.createdAt)}</span>
+            </div>
+          </div>
+          <span class="status-badge status-badge--${r.status}">${STATUS_LABEL[r.status]}</span>
+        </div>
+
+        <p class="request-card__desc">${r.description}</p>
+        <div class="request-card__tags">
+          <span class="instructor-card__tag">${r.expertiseField}</span>
+          <span class="instructor-card__tag">${FORMAT_LABEL[r.preferredFormat] || r.preferredFormat}</span>
+          ${r.budget ? `<span class="instructor-card__tag">予算 ¥${r.budget.toLocaleString()}</span>` : ""}
+        </div>
+
+        ${r.response ? `
+          <div class="request-card__response">
+            <strong>講師からの返信：${r.response.action === "accept" ? "承諾" : r.response.action === "quote" ? `見積り ¥${r.response.quotePrice?.toLocaleString() || ""}` : "却下"}</strong>
+            ${r.response.message || "（メッセージなし）"}
+          </div>
+        ` : `<p class="request-card__desc" style="color:var(--color-ink-soft);">講師の返信をお待ちください。</p>`}
+
+        ${r.status === "quoted" ? `
+          <div class="request-card__actions">
+            <button type="button" class="btn btn--primary btn--sm" data-action="accept-quote">この見積りで依頼する</button>
+            <button type="button" class="btn btn--danger btn--sm" data-action="decline-quote">見送る</button>
+          </div>
+        ` : ""}
+
+        ${r.status === "accepted" ? `
+          <div class="contact-box">
+            <strong>連絡先が開示されました</strong>
+            ${r.targetInstructorName} 先生の連絡先：${r.targetInstructorId}@kenshulink-demo.jp
+          </div>
+          <div class="request-card__actions">
+            <button type="button" class="btn btn--ghost btn--sm" data-action="complete">研修完了として記録する</button>
+          </div>
+        ` : ""}
+
+        ${r.status === "completed" ? (
+          r.review
+            ? `<div class="request-card__response"><strong>投稿済みレビュー：★ ${r.review.rating}</strong>${r.review.comment}</div>`
+            : `
+              <div class="request-card__actions">
+                <button type="button" class="btn btn--primary btn--sm" data-action="review-toggle">レビューを投稿する</button>
+              </div>
+              <div class="review-form-inline" data-review-form>
+                <div class="star-picker" data-star-picker>
+                  ${[1,2,3,4,5].map(n => `<button type="button" data-star="${n}">★</button>`).join("")}
+                </div>
+                <div class="form-field">
+                  <textarea rows="2" placeholder="研修の感想をご記入ください" data-review-comment></textarea>
+                </div>
+                <button type="button" class="btn btn--primary btn--sm" data-action="review-submit">レビューを送信する</button>
+              </div>
+            `
+        ) : ""}
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll(".request-card").forEach(card => {
+      const id = card.dataset.id;
+
+      card.querySelector('[data-action="accept-quote"]')?.addEventListener("click", () => {
+        acceptQuote(id);
+        showToast("見積りを承諾しました。連絡先が開示されます。");
+        refreshRequester();
+      });
+
+      card.querySelector('[data-action="decline-quote"]')?.addEventListener("click", () => {
+        declineQuote(id);
+        showToast("見積りを見送りました。");
+        refreshRequester();
+      });
+
+      card.querySelector('[data-action="complete"]')?.addEventListener("click", () => {
+        markCompleted(id);
+        showToast("研修を完了として記録しました。レビューを投稿できます。");
+        refreshRequester();
+      });
+
+      card.querySelector('[data-action="review-toggle"]')?.addEventListener("click", () => {
+        card.querySelector("[data-review-form]").classList.toggle("is-open");
+      });
+
+      let selectedStars = 0;
+      const starPicker = card.querySelector("[data-star-picker]");
+      starPicker?.querySelectorAll("button").forEach(starBtn => {
+        starBtn.addEventListener("click", () => {
+          selectedStars = Number(starBtn.dataset.star);
+          starPicker.querySelectorAll("button").forEach(b => {
+            b.classList.toggle("is-filled", Number(b.dataset.star) <= selectedStars);
+          });
+        });
+      });
+
+      card.querySelector('[data-action="review-submit"]')?.addEventListener("click", () => {
+        const comment = card.querySelector("[data-review-comment]").value.trim();
+        if (!selectedStars) { showToast("評価（星）を選択してください"); return; }
+        addReview(id, { rating: selectedStars, comment });
+        showToast("レビューを投稿しました。ありがとうございます！");
+        refreshRequester();
+      });
+    });
+  }
+
+  function refreshRequester() { main(); }
+
+  document.addEventListener("kenshulink:authchange", main);
+  main();
+</script>
+</body>
+</html>

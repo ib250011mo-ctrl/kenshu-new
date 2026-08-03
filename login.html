@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ログイン | ケンシュウリンク</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-active-nav="login.html">
+
+<div id="site-header"></div>
+
+<main class="auth-page">
+  <div class="auth-card">
+    <p class="auth-card__eyebrow">LOGIN</p>
+    <h1 class="auth-card__title">おかえりなさい</h1>
+    <p class="auth-card__desc">登録済みのアカウントでログインしてください。</p>
+
+    <div class="notice-banner" id="loginError">
+      メールアドレスまたはパスワードが正しくありません。
+    </div>
+
+    <form id="loginForm" novalidate>
+      <div class="form-field">
+        <label for="loginEmail">メールアドレス</label>
+        <input type="email" id="loginEmail" name="email" placeholder="you@example.com" required>
+        <p class="form-field__error">メールアドレスを正しく入力してください。</p>
+      </div>
+
+      <div class="form-field">
+        <label for="loginPassword">パスワード</label>
+        <input type="password" id="loginPassword" name="password" placeholder="パスワード" required>
+        <p class="form-field__error">パスワードを入力してください。</p>
+      </div>
+
+      <div style="text-align:right; margin-top:-8px; margin-bottom: 20px;">
+        <a href="#" style="font-size:12.5px; color: var(--color-ink-soft);">パスワードをお忘れですか？</a>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary btn--block">ログイン</button>
+      </div>
+    </form>
+
+    <div class="divider">または</div>
+
+    <button type="button" class="btn btn--google" id="googleLogin">
+      Googleでログイン
+    </button>
+
+    <p class="auth-switch">
+      アカウントをお持ちでない方は <a href="register.html">新規登録</a>
+    </p>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/auth.js"></script>
+<script src="assets/layout.js"></script>
+<script>
+  document.getElementById("loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const emailField = document.getElementById("loginEmail").closest(".form-field");
+    const passwordField = document.getElementById("loginPassword").closest(".form-field");
+    const email = document.getElementById("loginEmail").value;
+    const password = document.getElementById("loginPassword").value;
+
+    let hasError = false;
+    emailField.classList.toggle("has-error", !email.includes("@"));
+    passwordField.classList.toggle("has-error", password.length === 0);
+    if (!email.includes("@") || password.length === 0) hasError = true;
+
+    document.getElementById("loginError").classList.remove("is-visible");
+    if (hasError) return;
+
+    // デモ：実際の認証処理はステップ④（DB接続）で実装予定
+    showToast("（デモ）ログイン処理を実行しました");
+  });
+
+  document.getElementById("googleLogin").addEventListener("click", () => {
+    showToast("（デモ）Google認証でログインします");
+  });
+</script>
+</body>
+</html>

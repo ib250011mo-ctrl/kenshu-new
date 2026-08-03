@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ケンシュウリンク — 研修講師 × 企業・個人のマッチング</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-active-nav="index.html">
+
+<div id="site-header"></div>
+
+<!-- ===================== ヒーロー ===================== -->
+<section class="hero">
+  <div>
+    <p class="hero__eyebrow"><span class="rule"></span>研修講師マッチングサービス</p>
+    <h1 class="hero__title">
+      現場を知る講師と、<br>
+      学びたい<em>企業・個人</em>をつなぐ。
+    </h1>
+    <p class="hero__desc">
+      IT・マネジメント・語学まで、経験豊富な研修講師を分野・形態・予算で検索。
+      依頼から見積り、実施後の評価まで、ケンシュウリンクで完結します。
+    </p>
+    <div class="hero__actions">
+      <a href="instructors.html" class="btn btn--primary">講師を探す</a>
+      <a href="register.html" class="btn btn--ghost">講師として登録する</a>
+    </div>
+  </div>
+
+  <div class="hero__panel">
+    <div class="hero__panel-row">
+      <span class="hero__panel-num">01</span>
+      <div class="hero__panel-text">
+        <strong>依頼を送る</strong>
+        <span>分野・予算・希望日程を入力し、講師へ依頼</span>
+      </div>
+    </div>
+    <div class="hero__panel-row">
+      <span class="hero__panel-num">02</span>
+      <div class="hero__panel-text">
+        <strong>講師が対応</strong>
+        <span>承諾・見積り・却下のいずれかで返信</span>
+      </div>
+    </div>
+    <div class="hero__panel-row">
+      <span class="hero__panel-num">03</span>
+      <div class="hero__panel-text">
+        <strong>マッチング成立</strong>
+        <span>連絡先が開示され、詳細を直接調整</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 対応分野 ===================== -->
+<section class="section" style="padding-top: 0;">
+  <div class="section__head">
+    <p class="section__eyebrow">FIELDS</p>
+    <h2 class="section__title">対応分野</h2>
+    <p class="section__desc">IT技術からヒューマンスキルまで、幅広い分野の講師が登録しています。</p>
+  </div>
+  <div class="tag-cloud" id="tagCloud"></div>
+</section>
+
+<!-- ===================== 3ステップ ===================== -->
+<section class="section" style="background: var(--color-surface); border-top:1px solid var(--color-border); border-bottom:1px solid var(--color-border);">
+  <div class="section__head">
+    <p class="section__eyebrow">HOW IT WORKS</p>
+    <h2 class="section__title">利用の流れ</h2>
+  </div>
+  <div class="flow-grid">
+    <div class="flow-card">
+      <div class="flow-card__head">
+        <span class="hanko hanko--step is-done">一</span>
+        <span class="flow-card__title">講師を探す・依頼する</span>
+      </div>
+      <p class="flow-card__desc">分野・エリア・形態・予算で講師を絞り込み、気になる講師にオンラインで依頼を送ります。</p>
+    </div>
+    <div class="flow-card">
+      <div class="flow-card__head">
+        <span class="hanko hanko--step is-active">二</span>
+        <span class="flow-card__title">講師が確認・返信</span>
+      </div>
+      <p class="flow-card__desc">講師が依頼内容を確認し、承諾・見積り・却下のいずれかで対応します。</p>
+    </div>
+    <div class="flow-card">
+      <div class="flow-card__head">
+        <span class="hanko hanko--step">三</span>
+        <span class="flow-card__title">実施・評価</span>
+      </div>
+      <p class="flow-card__desc">マッチング成立後は直接やり取りして研修を実施。終了後にレビューを投稿します。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 役割別CTA ===================== -->
+<section class="section">
+  <div class="role-cta-grid">
+    <div class="role-cta">
+      <span class="hanko hanko--role">企</span>
+      <h3 class="role-cta__title">企業・個人の方へ</h3>
+      <p class="role-cta__desc">自社や自分の課題に合った研修講師を、分野・予算・形態から検索できます。</p>
+      <a href="instructors.html" class="btn btn--primary">講師を探す</a>
+    </div>
+    <div class="role-cta role-cta--alt">
+      <span class="hanko hanko--role">講</span>
+      <h3 class="role-cta__title">研修講師の方へ</h3>
+      <p class="role-cta__desc">プロフィールを公開して、企業・個人からの研修依頼を受けられます。</p>
+      <a href="register.html" class="btn btn--primary">講師として登録する</a>
+    </div>
+  </div>
+</section>
+
+<div id="site-footer"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/auth.js"></script>
+<script src="assets/layout.js"></script>
+<script>
+  document.getElementById("tagCloud").innerHTML = EXPERTISE_OPTIONS
+    .map(tag => `<span class="tag-chip">${tag}</span>`)
+    .join("");
+</script>
+</body>
+</html>

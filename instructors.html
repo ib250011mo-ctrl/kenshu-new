@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>講師を探す | ケンシュウリンク</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-active-nav="instructors.html">
+
+<div id="site-header"></div>
+
+<main class="list-page">
+  <div class="list-page__head">
+    <h1 class="list-page__title">講師を探す</h1>
+    <p class="list-page__count"><strong id="resultCount">-</strong> 件の講師が見つかりました</p>
+  </div>
+
+  <!-- ===================== フィルターバー ===================== -->
+  <form class="filter-bar" id="filterForm">
+    <div class="filter-field">
+      <label for="filterExpertise">分野</label>
+      <select id="filterExpertise">
+        <option value="">すべて</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filterArea">対応エリア</label>
+      <select id="filterArea">
+        <option value="">すべて</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filterFormat">形態</label>
+      <select id="filterFormat">
+        <option value="">すべて</option>
+        <option value="online">オンライン</option>
+        <option value="offline">対面</option>
+        <option value="both">オンライン・対面 両方</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filterBudget">予算（時間あたり）</label>
+      <select id="filterBudget">
+        <option value="">すべて</option>
+        <option value="10000">〜10,000円</option>
+        <option value="15000">〜15,000円</option>
+        <option value="20000">〜20,000円</option>
+      </select>
+    </div>
+
+    <button type="button" class="filter-reset" id="resetFilters">条件をリセット</button>
+  </form>
+
+  <!-- ===================== 講師一覧 ===================== -->
+  <div class="instructor-grid" id="instructorGrid"></div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/auth.js"></script>
+<script src="assets/layout.js"></script>
+<script>
+  const FORMAT_LABEL = { online: "オンライン", offline: "対面", both: "オンライン・対面" };
+
+  const expertiseSelect = document.getElementById("filterExpertise");
+  const areaSelect = document.getElementById("filterArea");
+  const formatSelect = document.getElementById("filterFormat");
+  const budgetSelect = document.getElementById("filterBudget");
+  const grid = document.getElementById("instructorGrid");
+  const resultCount = document.getElementById("resultCount");
+
+  EXPERTISE_OPTIONS.forEach(v => {
+    expertiseSelect.insertAdjacentHTML("beforeend", `<option value="${v}">${v}</option>`);
+  });
+  AREA_OPTIONS.forEach(v => {
+    areaSelect.insertAdjacentHTML("beforeend", `<option value="${v}">${v}</option>`);
+  });
+
+  function renderCard(ins) {
+    const tags = ins.expertiseFields.map(f => `<span class="instructor-card__tag">${f}</span>`).join("");
+    return `
+      <a href="instructor-detail.html?id=${ins.id}" style="display:block;">
+      <article class="instructor-card">
+        <div class="instructor-card__top">
+          <span class="instructor-card__avatar">${ins.initial}</span>
+          <div>
+            <div class="instructor-card__name">${ins.name}</div>
+            <div class="instructor-card__area">${ins.workArea}</div>
+          </div>
+          <span class="instructor-card__rating">★ ${ins.ratingAvg.toFixed(1)}<span style="color:var(--color-ink-soft); font-weight:400;">(${ins.reviewCount})</span></span>
+        </div>
+        <p class="instructor-card__intro">${ins.introduction}</p>
+        <div class="instructor-card__tags">${tags}</div>
+        <div class="instructor-card__bottom">
+          <div class="instructor-card__rate">¥${ins.hourlyRate.toLocaleString()}<span>／時間〜</span></div>
+          <div class="instructor-card__format">${FORMAT_LABEL[ins.workFormat]}</div>
+        </div>
+      </article>
+      </a>
+    `;
+  }
+
+  function applyFilters() {
+    const expertise = expertiseSelect.value;
+    const area = areaSelect.value;
+    const format = formatSelect.value;
+    const budget = budgetSelect.value ? Number(budgetSelect.value) : null;
+
+    const filtered = MOCK_INSTRUCTORS.filter(ins => {
+      if (expertise && !ins.expertiseFields.includes(expertise)) return false;
+      if (area && ins.workArea !== area) return false;
+      if (format && ins.workFormat !== format) return false;
+      if (budget && ins.hourlyRate > budget) return false;
+      return true;
+    });
+
+    resultCount.textContent = filtered.length;
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <span class="hanko hanko--role" style="width:44px;height:44px;font-size:20px;">無</span>
+          <p class="empty-state__title">条件に合う講師が見つかりませんでした</p>
+          <p class="empty-state__desc">条件を変更するか、リセットして再度お試しください。</p>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(renderCard).join("");
+  }
+
+  [expertiseSelect, areaSelect, formatSelect, budgetSelect].forEach(el => {
+    el.addEventListener("change", applyFilters);
+  });
+
+  document.getElementById("resetFilters").addEventListener("click", () => {
+    expertiseSelect.value = "";
+    areaSelect.value = "";
+    formatSelect.value = "";
+    budgetSelect.value = "";
+    applyFilters();
+  });
+
+  applyFilters();
+</script>
+</body>
+</html>
